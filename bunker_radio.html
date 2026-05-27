@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>BUNKER OS // RADIO</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap');
+
+  :root {
+    --ink: #1a1008;
+    --ink-light: #3d2e1a;
+    --ink-faded: #8a7560;
+    --paper: #f4efe6;
+    --paper-dark: #e8e0d0;
+    --paper-darker: #d4c9b5;
+    --red: #8b0000;
+    --signal: #c8873a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Courier Prime', 'Courier New', monospace;
+    font-size: 13px;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Paper texture */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image:
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 24px,
+        rgba(180,160,120,0.15) 24px,
+        rgba(180,160,120,0.15) 25px
+      );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Subtle noise */
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.3;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    max-width: 900px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 0 30px;
+  }
+
+  /* HEADER */
+  #header {
+    padding: 20px 0 10px;
+    border-bottom: 3px double var(--ink);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  #logo {
+    font-family: 'Special Elite', serif;
+    font-size: 28px;
+    letter-spacing: 3px;
+    color: var(--ink);
+  }
+
+  #logo small {
+    display: block;
+    font-family: 'Courier Prime', monospace;
+    font-size: 10px;
+    letter-spacing: 5px;
+    color: var(--ink-faded);
+    margin-top: 2px;
+  }
+
+  #header-right {
+    text-align: right;
+    font-size: 10px;
+    color: var(--ink-faded);
+    letter-spacing: 1px;
+    line-height: 1.8;
+  }
+
+  #header-right .live-indicator {
+    color: var(--red);
+    font-weight: bold;
+    letter-spacing: 3px;
+  }
+
+  /* STATUS RIBBON */
+  #status-ribbon {
+    background: var(--paper-dark);
+    border-bottom: 1px solid var(--paper-darker);
+    padding: 5px 0;
+    font-size: 10px;
+    color: var(--ink-faded);
+    letter-spacing: 2px;
+    display: flex;
+    gap: 30px;
+  }
+
+  #status-ribbon .val { color: var(--ink); font-weight: bold; }
+
+  /* INCOMING ALERT */
+  #incoming-alert {
+    display: none;
+    background: var(--red);
+    color: #f4efe6;
+    font-family: 'Special Elite', serif;
+    font-size: 14px;
+    padding: 8px 16px;
+    letter-spacing: 3px;
+    border-bottom: 2px solid #5a0000;
+    animation: alert-pulse 1s ease-in-out infinite;
+    position: relative;
+    z-index: 10;
+  }
+
+  @keyframes alert-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+
+  /* MAIN LAYOUT */
+  #main-layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  /* LEFT COLUMN */
+  #left-col {
+    border-right: 1px solid var(--paper-darker);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 16px 20px 16px 0;
+  }
+
+  /* RIGHT COLUMN */
+  #right-col {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 16px 0 16px 20px;
+  }
+
+  /* SECTION TITLES */
+  .section-title {
+    font-family: 'Special Elite', serif;
+    font-size: 12px;
+    letter-spacing: 5px;
+    color: var(--ink-faded);
+    border-bottom: 1px solid var(--paper-darker);
+    padding-bottom: 6px;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  /* CHAT LE SAUVEUR */
+  #chat-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  #sauveur-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  #sauveur-avatar {
+    width: 36px;
+    height: 36px;
+    border: 2px solid var(--ink);
+    background: var(--paper-darker);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Special Elite', serif;
+    font-size: 18px;
+    color: var(--ink);
+  }
+
+  #sauveur-name {
+    font-family: 'Special Elite', serif;
+    font-size: 16px;
+    color: var(--ink);
+    letter-spacing: 2px;
+  }
+
+  #sauveur-status {
+    font-size: 10px;
+    color: var(--ink-faded);
+    letter-spacing: 2px;
+  }
+
+  #sauveur-typing {
+    font-size: 10px;
+    color: var(--ink-faded);
+    font-style: italic;
+    min-height: 16px;
+    margin-bottom: 4px;
+  }
+
+  /* CHAT MESSAGES */
+  #chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 4px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--paper-darker) transparent;
+    border: 1px solid var(--paper-darker);
+    padding: 10px;
+    background: rgba(255,255,255,0.3);
+    margin-bottom: 10px;
+  }
+
+  .msg {
+    margin-bottom: 12px;
+    line-height: 1.6;
+  }
+
+  .msg-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--ink-faded);
+    margin-bottom: 2px;
+  }
+
+  .msg-text {
+    font-size: 12px;
+    color: var(--ink);
+    line-height: 1.7;
+  }
+
+  .msg.sauveur .msg-text {
+    border-left: 2px solid var(--ink-faded);
+    padding-left: 8px;
+    font-style: italic;
+  }
+
+  .msg.user .msg-label { text-align: right; }
+  .msg.user .msg-text { text-align: right; font-weight: bold; }
+
+  /* QUESTION CHOICES */
+  #question-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .choice-btn {
+    background: transparent;
+    border: 1px solid var(--ink-faded);
+    color: var(--ink);
+    font-family: 'Courier Prime', monospace;
+    font-size: 11px;
+    padding: 7px 12px;
+    text-align: left;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .choice-btn::before {
+    content: '> ';
+    color: var(--ink-faded);
+  }
+
+  .choice-btn:hover {
+    background: var(--paper-darker);
+    border-color: var(--ink);
+  }
+
+  .choice-btn:active { transform: translateX(3px); }
+  .choice-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* SIGNAL HAPPENING */
+  #signal-panel {
+    background: rgba(200, 135, 58, 0.08);
+    border: 1px solid var(--signal);
+    padding: 10px;
+    margin-bottom: 12px;
+    display: none;
+    font-size: 11px;
+    color: var(--signal);
+    line-height: 1.7;
+  }
+
+  #signal-panel .signal-title {
+    font-family: 'Special Elite', serif;
+    letter-spacing: 3px;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+
+  /* JOURNAL */
+  #journal-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  #journal-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  #journal-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .journal-btn {
+    font-family: 'Courier Prime', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    background: transparent;
+    border: 1px solid var(--ink-faded);
+    color: var(--ink-faded);
+    padding: 3px 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .journal-btn:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+    background: var(--paper-darker);
+  }
+
+  #journal-area {
+    flex: 1;
+    font-family: 'Courier Prime', monospace;
+    font-size: 12px;
+    color: var(--ink);
+    background: rgba(255,255,255,0.4);
+    border: 1px solid var(--paper-darker);
+    padding: 12px;
+    resize: none;
+    line-height: 1.8;
+    outline: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--paper-darker) transparent;
+  }
+
+  #journal-area::placeholder { color: var(--ink-faded); font-style: italic; }
+  #journal-area:focus { border-color: var(--ink-faded); }
+
+  #journal-saved {
+    font-size: 10px;
+    color: var(--ink-faded);
+    letter-spacing: 2px;
+    margin-top: 4px;
+    min-height: 14px;
+  }
+
+  /* SIGNAL STATUS */
+  #happening-signal {
+    display: none;
+    position: fixed;
+    top: 60px;
+    right: 20px;
+    background: var(--signal);
+    color: #fff;
+    font-family: 'Special Elite', serif;
+    font-size: 14px;
+    letter-spacing: 3px;
+    padding: 8px 16px;
+    z-index: 999;
+    animation: slide-in 0.3s ease;
+  }
+
+  @keyframes slide-in {
+    from { transform: translateX(100px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--paper-darker); }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <div id="header">
+    <div id="logo">
+      BUNKER_RADIO
+      <small>POSTE DE COMMUNICATION SÉCURISÉ</small>
+    </div>
+    <div id="header-right">
+      <div id="realtime-header">--:--:--</div>
+      <div>EAU: <strong id="hdr-water">--</strong> &nbsp;|&nbsp; VIVRES: <strong id="hdr-food">--</strong></div>
+      <div class="live-indicator" id="live-indicator">● EN ATTENTE</div>
+    </div>
+  </div>
+
+  <div id="status-ribbon">
+    <span>JOUR: <span class="val" id="rib-day">--</span></span>
+    <span>EAU: <span class="val" id="rib-water">--</span></span>
+    <span>NOURRITURE: <span class="val" id="rib-food">--</span></span>
+    <span>DERNIÈRE ALERTE: <span class="val" id="rib-last-alert">AUCUNE</span></span>
+  </div>
+
+  <div id="incoming-alert" id="incoming-alert-banner">
+    ⚠ TRANSMISSION INTERCEPTÉE — MESSAGE ENTRANT
+  </div>
+
+  <div id="main-layout">
+
+    <!-- LEFT: CHAT -->
+    <div id="left-col">
+      <div id="chat-section">
+        <div class="section-title">// LE SAUVEUR — CANAL SÉCURISÉ</div>
+
+        <div id="sauveur-header">
+          <div id="sauveur-avatar">S</div>
+          <div>
+            <div id="sauveur-name">SAUVEUR</div>
+            <div id="sauveur-status">FRÉQUENCE: 144.850 MHz</div>
+          </div>
+        </div>
+
+        <div id="sauveur-typing"></div>
+
+        <div id="chat-messages">
+          <div class="msg sauveur">
+            <div class="msg-label">SAUVEUR — INIT</div>
+            <div class="msg-text">Transmission reçue. Je vous entends. Posez votre question.</div>
+          </div>
+        </div>
+
+        <div id="question-choices"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: JOURNAL + SIGNAL -->
+    <div id="right-col">
+
+      <div id="signal-panel">
+        <div class="signal-title">⚡ SIGNAL ENTRANT</div>
+        <div id="signal-text"></div>
+      </div>
+
+      <div id="journal-section">
+        <div id="journal-title-row">
+          <div class="section-title" style="margin-bottom:0">// JOURNAL DE BORD</div>
+          <div id="journal-actions">
+            <button class="journal-btn" onclick="saveJournal()">SAUV.</button>
+            <button class="journal-btn" onclick="clearJournal()">EFF.</button>
+          </div>
+        </div>
+        <textarea id="journal-area" placeholder="Consignez vos observations ici...&#10;&#10;Les données sont sauvegardées localement.&#10;Ce journal survivra au rechargement."></textarea>
+        <div id="journal-saved"></div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<div id="happening-signal"></div>
+
+<script>
+// ============================================================
+// SAUVEUR — BASE DE RÉPONSES
+// ============================================================
+const QUESTIONS = [
+  "Combien de temps cela va-t-il durer ?",
+  "Sommes-nous en sécurité ici ?",
+  "Y a-t-il d'autres survivants ?",
+  "Peut-on sortir bientôt ?",
+  "Comment va l'extérieur ?",
+  "Avez-vous des nouvelles du gouvernement ?",
+  "Les secours arrivent-ils ?",
+  "Nos ressources sont-elles suffisantes ?",
+  "Quelle est la menace principale ?",
+  "Avez-vous un plan d'évacuation ?",
+];
+
+const SAUVEUR_RESPONSES = {
+  "Combien de temps cela va-t-il durer ?": [
+    "Les données que j'ai indiquent... au moins 72 heures supplémentaires. Peut-être plus.",
+    "Impossible à estimer précisément. Restez en place. C'est tout ce que je peux vous dire.",
+    "Nous travaillons à une résolution. Soyez patients. Très patients.",
+    "Le protocole prévoit 24 jours minimum. Vous avez des provisions pour combien ?",
+  ],
+  "Sommes-nous en sécurité ici ?": [
+    "Relatif. Votre bunker tient. Pour l'instant.",
+    "Aucun endroit n'est entièrement sûr. Mais vous êtes mieux là où vous êtes.",
+    "Je ne peux pas vous garantir votre sécurité. Personne ne le peut.",
+    "Les murs tiennent. Le reste... surveillez vos ressources.",
+  ],
+  "Y a-t-il d'autres survivants ?": [
+    "Des signaux ont été captés. Secteur indéterminé. Mais oui... il y en a.",
+    "Le réseau de communication est fragmenté. Je ne peux pas confirmer.",
+    "Vous n'êtes pas seuls. Accrochez-vous.",
+    "Plusieurs balises actives dans un rayon de 80 km. C'est tout ce que je sais.",
+  ],
+  "Peut-on sortir bientôt ?": [
+    "Pas encore. Les niveaux de contamination extérieurs sont... préoccupants.",
+    "Quand je vous le dirai. Pas avant.",
+    "La question n'est pas de sortir. C'est de survivre jusqu'au moment où ce sera possible.",
+    "Je vous préviendrai. Restez confinés.",
+  ],
+  "Comment va l'extérieur ?": [
+    "Je préfère ne pas vous le décrire. Concentrez-vous sur vos ressources.",
+    "Disons que votre bunker est une bénédiction.",
+    "Les dernières images satellite datent de 6 heures. Ce n'est pas... réjouissant.",
+    "Différent. Très différent de ce que vous connaissez.",
+  ],
+  "Avez-vous des nouvelles du gouvernement ?": [
+    "Les transmissions officielles sont... irrégulières. Interprétez ça comme vous voulez.",
+    "Le dernier message reçu datait d'il y a 11 heures. Depuis, silence.",
+    "Les structures gouvernementales sont en cours de... réorganisation.",
+    "Ce que je reçois est fragmenté. Je ne peux pas vous garantir sa fiabilité.",
+  ],
+  "Les secours arrivent-ils ?": [
+    "Des équipes sont en cours de déploiement. Les délais sont... incertains.",
+    "Je travaille à coordonner une extraction. Soyez prêts.",
+    "La priorité va aux zones de triage en surface. Vous serez contactés.",
+    "La réponse honnête : je ne sais pas. La réponse utile : préparez-vous à attendre.",
+  ],
+  "Nos ressources sont-elles suffisantes ?": [
+    "Surveillez l'eau en priorité. C'est critique.",
+    "Rationalisez. Encore. Chaque unité compte.",
+    "Si vous maintenez la discipline, vous tiendrez. Si.",
+    "Je vois vos niveaux. Gérez mieux. Surtout l'eau.",
+  ],
+  "Quelle est la menace principale ?": [
+    "La déshydratation. Toujours. Après ça, la panique. Évitez les deux.",
+    "L'inconnu. Ce que vous ne voyez pas est plus dangereux que ce que vous voyez.",
+    "Plusieurs facteurs simultanés. C'est ça, la vraie menace.",
+    "L'imprévisible. Maintenez vos systèmes en veille.",
+  ],
+  "Avez-vous un plan d'évacuation ?": [
+    "Il existe. Il ne sera activé que sous mes instructions. Attendez le signal.",
+    "Ne tentez rien sans coordination. Une évacuation non planifiée est un suicide.",
+    "Oui. Mais ce n'est pas pour tout de suite.",
+    "Le plan existe. La fenêtre d'opportunité n'est pas encore ouverte.",
+  ],
+};
+
+const DEFAULT_RESPONSES = [
+  "Je reçois votre signal. Restez en place.",
+  "Données insuffisantes pour répondre avec précision.",
+  "Continuez à surveiller vos ressources.",
+  "Le silence est parfois la meilleure réponse.",
+  "Je transmets votre demande. Attendez.",
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let chatDisabled = false;
+let mainState = {};
+let journalAutoSave;
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  renderQuestions();
+  loadJournal();
+  pollMainState();
+  setInterval(pollMainState, 2000);
+  setInterval(updateRealTime, 1000);
+  updateRealTime();
+
+  // Auto-save journal
+  journalAutoSave = setInterval(() => {
+    saveJournal(true);
+  }, 15000);
+}
+
+function updateRealTime() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const s = String(now.getSeconds()).padStart(2,'0');
+  const t = `${h}:${m}:${s}`;
+  const el = document.getElementById('realtime-header');
+  if (el) el.textContent = t;
+}
+
+// ============================================================
+// QUESTIONS
+// ============================================================
+function renderQuestions() {
+  const container = document.getElementById('question-choices');
+  container.innerHTML = '';
+
+  // Pick 3 random unique questions
+  const shuffled = [...QUESTIONS].sort(() => Math.random() - 0.5).slice(0, 3);
+
+  shuffled.forEach(q => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = q;
+    btn.onclick = () => askSauveur(q, btn);
+    container.appendChild(btn);
+  });
+}
+
+function askSauveur(question, btn) {
+  if (chatDisabled) return;
+  chatDisabled = true;
+
+  // Disable all buttons
+  document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+
+  // Add user message
+  addMessage('user', 'VOUS', question);
+
+  // Signal to tactique screen
+  localStorage.setItem('bunker_radio_signal', JSON.stringify({
+    msg: `Question au Sauveur: "${question}"`,
+    timestamp: Date.now()
+  }));
+
+  // Sauveur typing
+  const typingEl = document.getElementById('sauveur-typing');
+  typingEl.textContent = 'Le Sauveur écrit...';
+
+  // Get response
+  const responses = SAUVEUR_RESPONSES[question] || DEFAULT_RESPONSES;
+  const response = responses[Math.floor(Math.random() * responses.length)];
+
+  setTimeout(() => {
+    typingEl.textContent = '';
+    addMessage('sauveur', 'SAUVEUR', response);
+    chatDisabled = false;
+
+    // Refresh questions after a moment
+    setTimeout(renderQuestions, 500);
+    document.querySelectorAll('.choice-btn').forEach(b => b.disabled = false);
+  }, 1200 + Math.random() * 1500);
+}
+
+function addMessage(type, label, text) {
+  const messages = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = `msg ${type}`;
+
+  const now = new Date();
+  const time = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  div.innerHTML = `<div class="msg-label">${label} — ${time}</div><div class="msg-text">${text}</div>`;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+// ============================================================
+// POLL MAIN STATE (localStorage bridge)
+// ============================================================
+let lastAlertTimestamp = 0;
+let lastHappeningTimestamp = 0;
+let lastGameOverTimestamp = 0;
+
+function pollMainState() {
+  // Main state
+  try {
+    const raw = localStorage.getItem('bunker_main_state');
+    if (raw) {
+      mainState = JSON.parse(raw);
+      updateStatusBar();
+    }
+  } catch(e) {}
+
+  // Alert
+  try {
+    const raw = localStorage.getItem('bunker_alert');
+    if (raw) {
+      const data = JSON.parse(raw);
+      if (data.timestamp > lastAlertTimestamp) {
+        lastAlertTimestamp = data.timestamp;
+        showIncomingAlert(data.msg);
+        appendJournalEvent(`[ALERTE GOV.] ${data.msg}`);
+        document.getElementById('rib-last-alert').textContent = new Date(data.timestamp).toTimeString().slice(0,5);
+      }
+    }
+  } catch(e) {}
+
+  // Happening
+  try {
+    const raw = localStorage.getItem('bunker_happening');
+    if (raw) {
+      const data = JSON.parse(raw);
+      if (data.timestamp > lastHappeningTimestamp) {
+        lastHappeningTimestamp = data.timestamp;
+        showHappeningSignal(data.text);
+        appendJournalEvent(`[ÉVÉNEMENT] ${data.text}`);
+      }
+    }
+  } catch(e) {}
+
+  // Game Over
+  try {
+    const raw = localStorage.getItem('bunker_gameover');
+    if (raw) {
+      const data = JSON.parse(raw);
+      if (data.timestamp > lastGameOverTimestamp) {
+        lastGameOverTimestamp = data.timestamp;
+        showGameOverNotice(data.reason);
+      }
+    }
+  } catch(e) {}
+}
+
+function updateStatusBar() {
+  if (!mainState) return;
+  const w = mainState.water ?? '--';
+  const f = mainState.food ?? '--';
+  const d = mainState.day ? `${String(mainState.day).padStart(2,'0')}` : '--';
+
+  document.getElementById('hdr-water').textContent = w;
+  document.getElementById('hdr-food').textContent = f;
+  document.getElementById('rib-day').textContent = d;
+  document.getElementById('rib-water').textContent = w;
+  document.getElementById('rib-food').textContent = f;
+  document.getElementById('live-indicator').textContent = '● CONNECTÉ';
+  document.getElementById('live-indicator').style.color = '#006600';
+}
+
+function showIncomingAlert(msg) {
+  const banner = document.getElementById('incoming-alert');
+  banner.textContent = `⚠ ALERTE INTERCEPTÉE: ${msg}`;
+  banner.style.display = 'block';
+  setTimeout(() => { banner.style.display = 'none'; }, 10000);
+}
+
+function showHappeningSignal(text) {
+  const panel = document.getElementById('signal-panel');
+  document.getElementById('signal-text').textContent = text;
+  panel.style.display = 'block';
+
+  const sig = document.getElementById('happening-signal');
+  sig.textContent = '⚡ ÉVÉNEMENT TACTIQUE';
+  sig.style.display = 'block';
+  setTimeout(() => { sig.style.display = 'none'; }, 5000);
+
+  // Also add to chat
+  addMessage('sauveur', 'SIGNAL ENTRANT', `Événement détecté dans votre secteur: ${text}`);
+}
+
+function showGameOverNotice(reason) {
+  const panel = document.getElementById('signal-panel');
+  document.getElementById('signal-text').textContent = `⛔ SYSTÈME TACTIQUE HORS LIGNE — ${reason}`;
+  panel.style.display = 'block';
+  panel.style.borderColor = '#8b0000';
+  panel.style.color = '#8b0000';
+  document.getElementById('live-indicator').textContent = '● HORS LIGNE';
+  document.getElementById('live-indicator').style.color = '#8b0000';
+
+  addMessage('sauveur', 'SAUVEUR — ALERTE CRITIQUE', `Système tactique hors ligne. Cause: ${reason}. Protocole d'urgence activé.`);
+}
+
+// ============================================================
+// JOURNAL
+// ============================================================
+function loadJournal() {
+  const saved = localStorage.getItem('bunker_journal');
+  if (saved) {
+    document.getElementById('journal-area').value = saved;
+    showSavedNotice('Journal chargé.');
+  }
+}
+
+function saveJournal(silent = false) {
+  const content = document.getElementById('journal-area').value;
+  localStorage.setItem('bunker_journal', content);
+  if (!silent) {
+    showSavedNotice('Sauvegardé.');
+  } else {
+    showSavedNotice('Auto-sauvegarde.');
+  }
+}
+
+function clearJournal() {
+  if (confirm('Effacer le journal de bord ?')) {
+    document.getElementById('journal-area').value = '';
+    localStorage.removeItem('bunker_journal');
+    showSavedNotice('Journal effacé.');
+  }
+}
+
+function showSavedNotice(msg) {
+  const el = document.getElementById('journal-saved');
+  el.textContent = msg;
+  setTimeout(() => { el.textContent = ''; }, 3000);
+}
+
+function appendJournalEvent(text) {
+  const area = document.getElementById('journal-area');
+  const now = new Date();
+  const time = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const entry = `\n[${time}] ${text}`;
+  area.value += entry;
+  area.scrollTop = area.scrollHeight;
+  saveJournal(true);
+}
+
+// Auto-save on change
+document.addEventListener('DOMContentLoaded', () => {
+  const area = document.getElementById('journal-area');
+  if (area) {
+    area.addEventListener('blur', () => saveJournal(true));
+  }
+});
+
+// Listen for storage events
+window.addEventListener('storage', (e) => {
+  if (['bunker_alert', 'bunker_happening', 'bunker_gameover', 'bunker_main_state'].includes(e.key)) {
+    pollMainState();
+  }
+});
+
+// ============================================================
+// START
+// ============================================================
+init();
+</script>
+</body>
+</html>
